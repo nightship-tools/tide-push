@@ -1,0 +1,115 @@
+name: "Nightship Tide push"
+description: "Delta-push a build to a Nightship Tide channel, straight to your own object storage."
+author: "Smartfull Solutions GmbH"
+branding:
+  icon: "upload-cloud"
+  color: "blue"
+
+inputs:
+  channel:
+    description: "Tide channel to publish to."
+    required: true
+  dir:
+    description: "Directory to push (the finished build)."
+    required: true
+  version:
+    description: "nightship-tide binary to download: 'stable' (default) or a version like 0.6.0."
+    required: false
+    default: "stable"
+  force:
+    description: "Replace the channel's current build with a different one ('true'/'false'). An unchanged build is never republished, force or not."
+    required: false
+    default: "false"
+  sign-key:
+    description: "Ed25519 signing key (hex, or a path to a key file). Empty = publish unsigned."
+    required: false
+    default: ""
+  register-url:
+    description: "nightshipd control-plane URL to auto-register the channel as engine=tide (optional)."
+    required: false
+    default: ""
+  register-token:
+    description: "Bearer token for --register (optional; pair with register-url)."
+    required: false
+    default: ""
+  s3-endpoint:
+    description: "Object storage endpoint (S3-compatible, e.g. your R2 endpoint)."
+    required: true
+  s3-region:
+    description: "Storage region."
+    required: false
+    default: "auto"
+  s3-bucket:
+    description: "Storage bucket."
+    required: true
+  s3-key:
+    description: "Storage access key id (use a repo secret)."
+    required: true
+  s3-secret:
+    description: "Storage secret access key (use a repo secret)."
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Push build to the Tide channel
+      shell: bash
+      env:
+        # All inputs come through env (never interpolated into the script) so a
+        # value can't break out of the shell.
+        NS_CHANNEL: ${{ inputs.channel }}
+        NS_DIR: ${{ inputs.dir }}
+        NS_VERSION: ${{ inputs.version }}
+        NS_FORCE: ${{ inputs.force }}
+        NS_SIGN_KEY: ${{ inputs.sign-key }}
+        NS_REGISTER_URL: ${{ inputs.register-url }}
+        NS_REGISTER_TOKEN: ${{ inputs.register-token }}
+        TIDE_S3_ENDPOINT: ${{ inputs.s3-endpoint }}
+        TIDE_S3_REGION: ${{ inputs.s3-region }}
+        TIDE_S3_BUCKET: ${{ inputs.s3-bucket }}
+        TIDE_S3_KEY: ${{ inputs.s3-key }}
+        TIDE_S3_SECRET: ${{ inputs.s3-secret }}
+      run: |
+        set -euo pipefail
+        base="https://nightship.io/downloads/ci"
+
+        # Pick the binary for this runner OS + requested version.
+        if [ "${RUNNER_OS}" = "Windows" ]; then
+          if [ "$NS_VERSION" = "stable" ]; then
+            bin="nightship-tide-windows-x64.exe"
+          else
+            bin="nightship-tide-windows-x64-$NS_VERSION.exe"
+          fi
+        elif [ "${RUNNER_OS}" = "Linux" ]; then
+          if [ "$NS_VERSION" = "stable" ]; then
+            bin="nightship-tide-linux-x64"
+          else
+            bin="nightship-tide-linux-x64-$NS_VERSION"
+          fi
+        else
+          echo "nightship tide-push: unsupported runner OS '${RUNNER_OS}' (linux and windows only; macOS is on a later track)" >&2
+          exit 1
+        fi
+
+        echo "Downloading $base/$bin"
+        curl -fsSL "$base/$bin" -o nightship-tide-bin
+        chmod +x nightship-tide-bin
+        ./nightship-tide-bin version
+
+        # Build the push command from the optional inputs.
+        args=(push "$NS_DIR" "$NS_CHANNEL")
+        if [ "$NS_FORCE" = "true" ]; then
+          args+=(--force)
+        fi
+        if [ -n "$NS_SIGN_KEY" ]; then
+          args+=(--sign "$NS_SIGN_KEY")
+        fi
+        if [ -n "$NS_REGISTER_URL" ]; then
+          args+=(--register "$NS_REGISTER_URL")
+          if [ -n "$NS_REGISTER_TOKEN" ]; then
+            args+=(--register-token "$NS_REGISTER_TOKEN")
+          fi
+        fi
+
+        echo "Running: nightship-tide ${args[*]}"
+        ./nightship-tide-bin "${args[@]}"
