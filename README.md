@@ -1,5 +1,12 @@
 # `nightship-tools/tide-push`
 
+[Nightship](https://nightship.io) is build distribution for game studios: your CI
+pushes a build once, and every tester's client keeps itself current from your own
+object storage. **Tide** is its delta engine. See the
+[Publish from CI guide](https://nightship.io/guide-publish-ci.html) for the whole
+pipeline, and [Connect object storage](https://nightship.io/guide-object-storage.html)
+for the bucket and keys this action needs.
+
 A composite GitHub Action that delta-pushes a build to a **Nightship Tide**
 channel. It downloads the `nightship-tide` publisher binary for the runner OS
 (Linux or Windows) and runs `push --register` against your own S3-compatible
@@ -48,7 +55,7 @@ macOS runners are not supported yet (macOS binaries are on a later track).
 
 ## How it works
 
-1. Downloads `nightship-tide-<os>-x64[.exe]` from `https://nightship.io/downloads`.
+1. Downloads `nightship-tide-<os>-x64[.exe]` from `https://nightship.io/downloads/ci`.
 2. Runs `nightship-tide push <dir> <channel> [--force] [--sign …] [--register … --register-token …]`
    with your `TIDE_S3_*` credentials in the environment.
 
@@ -62,7 +69,7 @@ chunking + global dedup), so successive builds move in megabytes, not gigabytes.
 MIT (see `LICENSE`). The `nightship-tide` binary this action downloads is part of
 the Nightship product and carries its own terms.
 
-This repository is a **mirror**: the action is developed in the Nightship source
-repository and published here on each release, so a change is smoke-tested before
-it reaches anyone's pipeline. Issues and pull requests here are read - a fix lands
-upstream and arrives with the next release.
+This repository is a **mirror**: the action is developed in the (private) Nightship
+source repository and published here on each release, so a change is smoke-tested
+before it reaches anyone's pipeline. Issues and pull requests here are read - a fix
+lands upstream and arrives with the next release.
