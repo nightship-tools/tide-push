@@ -26,7 +26,7 @@ macOS runners are not supported yet (macOS binaries are on a later track).
     # optional: auto-register the channel on your nightshipd
     register-url: https://builds.example.com
     register-token: ${{ secrets.NIGHTSHIP_TOKEN }}
-    # optional: sign the manifest (Ed25519)
+    # sign the manifest (Ed25519) - strongly recommended
     sign-key: ${{ secrets.TIDE_SIGN_KEY }}
     # your object storage (use repo secrets)
     s3-endpoint: ${{ secrets.TIDE_S3_ENDPOINT }}
@@ -44,7 +44,7 @@ macOS runners are not supported yet (macOS binaries are on a later track).
 | `dir` | yes | — | Directory to push (the finished build). |
 | `version` | no | `stable` | Which `nightship-tide` binary to download (`stable`, or a version like `0.6.0`). |
 | `force` | no | `false` | Overwrite the channel manifest if it already exists. |
-| `sign-key` | no | — | Ed25519 signing key (hex or a file path). Empty = unsigned. |
+| `sign-key` | no | — | Ed25519 signing key (hex or a file path). Without it the manifest is published unsigned, and anyone who can write to the bucket can replace it. |
 | `register-url` | no | — | nightshipd URL to auto-register the channel as `engine=tide`. |
 | `register-token` | no | — | Bearer token for `--register`. |
 | `s3-endpoint` | yes | — | Object storage endpoint. |

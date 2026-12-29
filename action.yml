@@ -21,7 +21,7 @@ inputs:
     required: false
     default: "false"
   sign-key:
-    description: "Ed25519 signing key (hex, or a path to a key file). Empty = publish unsigned."
+    description: "Ed25519 signing key (hex, or a path to a key file). Strongly recommended: without it the manifest is published UNSIGNED, and anyone who can write to the bucket can replace it with one listing chunks of their own - every chunk hash still checks out, because they wrote both."
     required: false
     default: ""
   register-url:
